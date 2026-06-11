@@ -1,0 +1,1250 @@
+https://github.com/kavya-46
+
+
+github.com/kavya-46
+
+
+linkedin.com/in/konduru-kavya-23689424a/
+
+
+
+
+# FlightOps Backend — Complete Analysis
+
+Let me break down your entire Spring Boot project structure systematically.
+
+---
+
+## 📦 Package Overview
+
+Your project follows a classic **Layered Architecture** (also called N-tier). Here's the full package map:
+
+```
+com.project.flightOps
+├── config
+├── controller
+├── entity
+├── enums
+├── exception
+├── repository
+├── requestdto
+├── responsedto
+├── service
+└── util
+```
+
+---
+
+## 1. `config` — Application Configuration
+These classes wire up the entire app's infrastructure.
+
+| File | Purpose |
+|---|---|
+| `AppConfig.java` | General beans — e.g., `PasswordEncoder`, `ModelMapper`, `AuthenticationManager` |
+| `JwtAuthFilter.java` | Intercepts every HTTP request, extracts & validates JWT token before it hits controllers |
+| `JwtProperties.java` | Holds JWT config values from `application.properties` (secret key, expiry time) |
+| `OpenApiConfig.java` | Sets up **Swagger/OpenAPI** UI for API documentation |
+| `SecurityConfig.java` | Defines which endpoints are public vs protected, configures Spring Security filter chain |
+
+---
+
+## 2. `controller` — Entry Points (REST API Layer)
+Each controller maps to a specific **domain feature**. They receive HTTP requests and delegate to services.
+
+| Controller | Responsibility |
+|---|---|
+| `AuthController` | Login, Register, Refresh Token endpoints |
+| `FlightController` | CRUD for flights, flight status updates |
+| `PassengerController` | Passenger info, check-in, boarding |
+| `BaggageController` | Baggage tracking, mishandled baggage |
+| `HandlingRequestController` | Ground handling requests between departments |
+| `TurnaroundController` | Turnaround planning and milestone tracking |
+| `GseController` | Ground Support Equipment management |
+| `NotificationController` | Push/system notifications |
+| `UserManagementController` | Admin managing users, roles, status |
+| `AuditLogController` | View audit trails of actions |
+| `AnalyticsController` | Dashboard metrics, reports |
+
+---
+
+## 3. `entity` — Database Models (JPA Layer)
+These are your **database tables** mapped as Java classes using JPA/Hibernate.
+
+| Entity | What it represents |
+|---|---|
+| `Flight` | Core flight record — flight number, route, times, status |
+| `User` | System users — staff, admins, agents |
+| `TurnaroundPlan` | Full plan for a flight's ground turnaround |
+| `TurnaroundMilestone` | Individual steps within a turnaround (fueling, cleaning, etc.) |
+| `HandlingRequest` | A ground service request linked to a flight |
+| `BaggageOperation` | Baggage loading/offloading operation |
+| `MishandledBaggage` | Lost/damaged baggage records |
+| `GroundEquipment` | Equipment like tugs, belt loaders |
+| `EquipmentAllocation` | Which equipment is assigned to which flight |
+| `EquipmentMaintenance` | Maintenance records for equipment |
+| `BoardingGate` | Gate assignments |
+| `CheckInCounter` | Counter assignments |
+| `Notification` | Notification records |
+| `SpecialAssistance` | Passengers needing special help (wheelchair, etc.) |
+| `GroundOpsReport` | End-of-operation reports |
+| `AuditLog` | Who did what and when |
+
+---
+
+## 4. `enums` — Constants & Status Types
+Enums define all **allowed values** for status fields across the system — prevents invalid data.
+
+| Category | Enums |
+|---|---|
+| **Flight** | `FlightStatus`, `Direction` (ARR/DEP) |
+| **Turnaround** | `TurnaroundStatus`, `MilestoneStatus`, `MilestoneType` |
+| **Equipment** | `EquipmentType`, `EquipmentStatus`, `AllocationStatus`, `MaintenanceStatus` |
+| **Passenger** | `AssistanceType`, `AssistanceStatus` |
+| **Baggage** | `MishandledType`, `MishandledStatus` |
+| **Ground Ops** | `OperationStatus`, `RequestStatus`, `GateStatus`, `CounterStatus` |
+| **User/System** | `Role`, `UserStatus`, `NotificationStatus`, `NotificationCategory` |
+
+---
+
+## 5. `exception` — Error Handling
+Centralizes all error responses so controllers stay clean.
+
+| Class | When it's thrown |
+|---|---|
+| `ResourceNotFoundException` | Entity not found by ID |
+| `UserNotFoundException` | Specific user lookup failure |
+| `BadRequestException` | Invalid input data |
+| `ConflictException` | Duplicate record / state conflict |
+| `ForbiddenException` | User lacks permission |
+| `GlobalExceptionHandler` | `@ControllerAdvice` — catches all exceptions, returns proper HTTP responses (404, 400, 409, 403) |
+
+---
+
+## 6. `repository` — Database Access (JPA Repositories)
+Each repository extends `JpaRepository` and handles **all database queries** for its entity.
+
+Every entity has a corresponding repository — e.g., `FlightRepository`, `UserRepository`, `TurnaroundPlanRepository`, etc. You can define custom queries like:
+```java
+List<Flight> findByStatusAndDepartureAirport(FlightStatus status, String airport);
+```
+
+---
+
+## 7. `requestdto` — Incoming Data (Request Layer)
+DTOs (Data Transfer Objects) that **receive data from the client**. They protect your entities from direct exposure and allow validation.
+
+| Examples | What they carry |
+|---|---|
+| `LoginRequest` | Email + password |
+| `FlightRequest` | Flight details for creation/update |
+| `TurnaroundPlanRequest` | Turnaround schedule data |
+| `EquipmentAllocationRequest` | Equipment + flight assignment |
+| `MishandledBaggageRequest` | Baggage issue report |
+| `AssistanceAssignRequest` | Special assistance assignment |
+| `RegisterRequest` / `CreateUserRequest` | New user data |
+| `ReportGenerateRequest` | Report filters/parameters |
+
+---
+
+## 8. `responsedto` — Outgoing Data (Response Layer)
+DTOs that **send data back to the client**. They shape and filter what gets exposed in the API response.
+
+| Examples | What they return |
+|---|---|
+| `AuthResponse` | JWT token + user info after login |
+| `FlightResponse` | Flight details |
+| `TurnaroundPlanResponse` / `TurnaroundMilestoneResponse` | Plan + steps |
+| `DashboardMetricsResponse` | KPIs for the analytics dashboard |
+| `GroundOpsReportResponse` | Ops report data |
+| `RefreshTokenResponse` | New access token |
+
+---
+
+## 9. `service` — Business Logic Layer
+The **heart of the application**. Services contain all business rules and orchestrate between repositories, entities, and other services.
+
+| Service | Key Responsibilities |
+|---|---|
+| `AuthService` | Login, register, JWT generation, token refresh |
+| `JwtService` | Token creation, validation, claim extraction |
+| `UserDetailsServiceImpl` | Spring Security user loading (`loadUserByUsername`) |
+| `UserManagementService` | Admin operations on users |
+| `FlightService` | Flight CRUD, status transitions |
+| `TurnaroundService` | Create/manage turnaround plans & milestones |
+| `HandlingRequestService` | Create and track ground handling requests |
+| `BaggageService` | Baggage operations, mishandled baggage workflow |
+| `PassengerService` | Check-in, boarding, special assistance |
+| `GseService` | Equipment allocation, maintenance tracking |
+| `NotificationService` | Creating and delivering notifications |
+| `AuditLogService` | Recording audit events |
+| `AnalyticsService` | Aggregating metrics for the dashboard |
+
+---
+
+## 🔄 How Data Flows — End to End
+
+```
+Client (Frontend/Mobile)
+        │
+        │  HTTP Request (JSON)
+        ▼
+┌─────────────────┐
+│   JwtAuthFilter  │  ← Validates Bearer token on every request
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│   Controller    │  ← Maps URL to method, receives RequestDTO
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│    Service      │  ← Business logic, validation, orchestration
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│   Repository    │  ← Database queries via JPA
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│    Database     │  (PostgreSQL / MySQL)
+└────────┬────────┘
+         │
+         ▼ (Entity returned)
+┌─────────────────┐
+│    Service      │  ← Maps Entity → ResponseDTO
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│   Controller    │  ← Returns ResponseEntity<ResponseDTO>
+└────────┬────────┘
+         │
+        HTTP Response (JSON)
+         ▼
+       Client
+```
+
+---
+
+## 🔐 Authentication Flow Specifically
+
+```
+POST /auth/login  →  AuthController
+                          │
+                    AuthService.login()
+                          │
+                    UserRepository.findByEmail()
+                          │
+                    PasswordEncoder.matches()
+                          │
+                    JwtService.generateToken()
+                          │
+                    Returns AuthResponse (accessToken + refreshToken)
+
+--- Subsequent Requests ---
+
+Request with Bearer token
+        │
+  JwtAuthFilter intercepts
+        │
+  JwtService.validateToken()
+        │
+  UserDetailsServiceImpl.loadUserByUsername()
+        │
+  SecurityContext.setAuthentication()
+        │
+  Request proceeds to Controller
+```
+
+---
+
+## 🏗️ Summary — Layer Responsibilities
+
+| Layer | Package | Job |
+|---|---|---|
+| Security | `config` | Auth, JWT, CORS |
+| API | `controller` | HTTP endpoints |
+| Business | `service` | Rules & logic |
+| Data Access | `repository` | DB queries |
+| Data Models | `entity` | DB tables |
+| Constants | `enums` | Valid values |
+| Input | `requestdto` | Receive data |
+| Output | `responsedto` | Send data |
+| Errors | `exception` | Handle failures |
+
+Your project is well-structured — it cleanly separates concerns and follows standard Spring Boot conventions, making it easy to scale or add new features like new flight operations modules.
+
+
+
+
+
+
+
+
+# FlightOps — Comprehensive 20-25 Minute Project Walkthrough
+
+---
+
+# PART 1: EXECUTIVE OVERVIEW (2 minutes)
+
+---
+
+## What is FlightOps?
+
+FlightOps is an **enterprise-grade Airport Ground Operations Management System** built on Java Spring Boot. It digitizes and orchestrates everything that happens to an aircraft between landing and takeoff — what the industry calls the **turnaround window**.
+
+Every minute an aircraft sits on the ground costs an airline money. FlightOps exists to eliminate coordination failures, reduce turnaround time, enforce accountability, and give operations leadership real-time visibility.
+
+**The core problem it solves:**
+> Ground operations at a busy airport involve 8–12 different teams working simultaneously on a single aircraft — fueling, cleaning, catering, baggage, maintenance, boarding, GSE allocation, passenger assistance. Today most airports coordinate this via radio calls, WhatsApp groups, and paper logs. FlightOps replaces all of that with a structured, role-enforced, audited digital platform.
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Runtime | Java 17+ |
+| Framework | Spring Boot 3.x |
+| Security | Spring Security + JWT (Stateless) |
+| Persistence | Spring Data JPA + Hibernate |
+| Database | PostgreSQL / MySQL |
+| API Docs | Swagger / OpenAPI 3 |
+| Build | Maven |
+| Architecture | RESTful Layered Architecture |
+
+---
+
+## User Roles in the System
+
+| Role | Who they are |
+|---|---|
+| `ADMIN` | Airport IT / Operations Director |
+| `OPERATIONS_MANAGER` | Shift supervisor overseeing all ground ops |
+| `GROUND_STAFF` | Frontline workers — fueling, cleaning, baggage teams |
+| `AIRLINE_STAFF` | Airline-side agents — check-in, boarding, passenger |
+| `SUPERVISOR` | Team leads for specific departments |
+
+---
+
+# PART 2: ARCHITECTURE DEEP DIVE (3 minutes)
+
+---
+
+## Layered Architecture — How It Actually Works
+
+```
+┌──────────────────────────────────────────────────────────┐
+│                    CLIENT LAYER                          │
+│         (Web Dashboard / Mobile App / API Client)        │
+└──────────────────────┬───────────────────────────────────┘
+                       │ HTTPS + Bearer JWT
+                       ▼
+┌──────────────────────────────────────────────────────────┐
+│               SECURITY FILTER CHAIN                      │
+│   JwtAuthFilter → Authentication → Authorization         │
+└──────────────────────┬───────────────────────────────────┘
+                       │ Authenticated Request
+                       ▼
+┌──────────────────────────────────────────────────────────┐
+│               CONTROLLER LAYER                           │
+│   @RestController — Route mapping, DTO binding,          │
+│   Input validation trigger, Response wrapping            │
+└──────────────────────┬───────────────────────────────────┘
+                       │ Validated RequestDTO
+                       ▼
+┌──────────────────────────────────────────────────────────┐
+│               SERVICE LAYER                              │
+│   Business logic, Orchestration, Entity mapping,         │
+│   Cross-module coordination, Audit logging               │
+└──────────────────────┬───────────────────────────────────┘
+                       │ JPA Entity / Query
+                       ▼
+┌──────────────────────────────────────────────────────────┐
+│               REPOSITORY LAYER                           │
+│   Spring Data JPA — CRUD + Custom JPQL queries           │
+└──────────────────────┬───────────────────────────────────┘
+                       │ SQL
+                       ▼
+┌──────────────────────────────────────────────────────────┐
+│               DATABASE LAYER                             │
+│   PostgreSQL — Normalized relational schema              │
+└──────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Cross-Cutting Concerns
+
+```
+Every request passes through:
+
+SecurityConfig ──► defines which URLs need auth
+JwtAuthFilter ──► validates token, loads user into SecurityContext
+GlobalExceptionHandler ──► catches all exceptions, formats error responses
+AuditLogService ──► records all state-changing operations
+NotificationService ──► fires alerts on critical state transitions
+```
+
+---
+
+# PART 3: MODULE-BY-MODULE WALKTHROUGH
+
+---
+
+# MODULE 1: AUTHENTICATION & SECURITY (3 minutes)
+
+---
+
+## Business Purpose
+No one touches the system without authentication. Every action is traceable to a specific user with a specific role. This is non-negotiable in an airport operations environment where accountability is regulatory.
+
+---
+
+## The Security Architecture
+
+### SecurityConfig.java
+This is the **master security blueprint**. It does three things:
+
+**1. Defines the filter chain:**
+```
+Every request → JwtAuthFilter → then to controller
+Public endpoints bypass JWT check
+All others require valid token + appropriate role
+```
+
+**2. Public vs Protected endpoint matrix:**
+```
+PUBLIC  (no token needed):
+  POST /api/auth/login
+  POST /api/auth/register
+  GET  /swagger-ui/**
+
+PROTECTED (token required):
+  Everything else — with role-based restrictions
+```
+
+**3. Configures stateless session:**
+```java
+.sessionManagement(session ->
+    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+```
+No server-side sessions. Every request is self-contained with the JWT.
+
+---
+
+### JwtAuthFilter.java — The Gatekeeper
+
+This filter runs on **every single HTTP request**. Here is the exact execution sequence:
+
+```
+Incoming Request
+      │
+      ▼
+Extract "Authorization" header
+      │
+      ├── Header missing or doesn't start with "Bearer "?
+      │         └── Chain continues (will hit SecurityContext check later)
+      │
+      ▼
+Extract token string (after "Bearer ")
+      │
+      ▼
+JwtService.extractUsername(token)
+      │
+      ▼
+SecurityContext already has authentication?
+      │
+      ├── YES → skip (already authenticated in this request)
+      │
+      ▼
+UserDetailsServiceImpl.loadUserByUsername(email)
+      │   → UserRepository.findByEmail(email)
+      │   → Returns UserDetails with roles
+      │
+      ▼
+JwtService.validateToken(token, userDetails)
+      │   → Checks: signature valid? token expired? username matches?
+      │
+      ├── INVALID → 401 Unauthorized
+      │
+      ▼
+Create UsernamePasswordAuthenticationToken
+Set into SecurityContextHolder
+      │
+      ▼
+Request proceeds to Controller
+```
+
+---
+
+### JwtService.java — Token Lifecycle
+
+**Token Generation at Login:**
+```
+Claims built:
+  - subject: user email
+  - issuedAt: now
+  - expiration: now + configured TTL (e.g., 24 hours)
+  - custom claims: role, userId
+
+Signed with HMAC-SHA256 using secret from JwtProperties
+```
+
+**Token Validation:**
+```
+Parse token with secret key
+  → If signature invalid: throws SignatureException → 401
+  → If expired: throws ExpiredJwtException → 401
+  → If username mismatch: return false → 401
+  → All pass: return true
+```
+
+**Refresh Token Flow:**
+```
+POST /auth/refresh
+  Body: { refreshToken: "..." }
+      │
+  AuthService validates refresh token
+      │
+  Issues new access token
+      │
+  Returns RefreshTokenResponse { newAccessToken }
+```
+
+---
+
+## Real User Scenario — Login
+
+```
+POST /api/auth/login
+Body: { "email": "ravi@airport.com", "password": "Ravi@2024" }
+
+① AuthController.login(LoginRequest) is called
+② AuthService.login():
+    → UserRepository.findByEmail("ravi@airport.com")
+    → User not found? → throw UserNotFoundException → 404
+    → PasswordEncoder.matches(rawPassword, hashedPassword)
+    → No match? → throw BadRequestException("Invalid credentials") → 400
+    → User status INACTIVE? → throw ForbiddenException → 403
+    → JwtService.generateToken(user)
+    → JwtService.generateRefreshToken(user)
+③ Returns AuthResponse:
+    {
+      "accessToken": "eyJhbGci...",
+      "refreshToken": "eyJhbGci...",
+      "role": "OPERATIONS_MANAGER",
+      "userId": 42,
+      "email": "ravi@airport.com"
+    }
+④ AuditLogService.log("LOGIN", userId, "User logged in")
+```
+
+---
+
+# MODULE 2: FLIGHT MANAGEMENT (3 minutes)
+
+---
+
+## Business Purpose
+The **Flight** is the central entity of the entire system. Every other module — turnaround, baggage, passengers, GSE, handling requests — is anchored to a specific flight. You cannot allocate equipment, assign baggage, or plan turnaround without a flight record existing first.
+
+---
+
+## Entity Design — Flight.java
+
+```
+Flight
+├── id (PK)
+├── flightNumber        (e.g., "AI-202")
+├── airline
+├── originAirport
+├── destinationAirport
+├── scheduledDeparture  (LocalDateTime)
+├── scheduledArrival    (LocalDateTime)
+├── actualDeparture
+├── actualArrival
+├── status              (FlightStatus enum)
+├── direction           (Direction enum: ARRIVAL / DEPARTURE)
+├── assignedGate        (FK → BoardingGate)
+├── aircraftType
+└── passengerCount
+```
+
+**FlightStatus transitions:**
+```
+SCHEDULED → BOARDING → DEPARTED → ARRIVED → IN_TURNAROUND → READY → COMPLETED
+                                            ↑
+                              This is where the entire ops platform activates
+```
+
+---
+
+## API Flow
+
+```
+ADMIN / OPERATIONS_MANAGER only:
+  POST   /api/flights              → Create new flight
+  PUT    /api/flights/{id}         → Update flight details
+  PATCH  /api/flights/{id}/status  → Transition flight status
+  DELETE /api/flights/{id}         → Cancel flight
+
+ALL AUTHENTICATED ROLES:
+  GET    /api/flights              → List all flights
+  GET    /api/flights/{id}         → Get flight details
+  GET    /api/flights/status/{status} → Filter by status
+```
+
+---
+
+## Real Scenario — Flight Status Transition to IN_TURNAROUND
+
+```
+PATCH /api/flights/55/status
+Body: { "status": "IN_TURNAROUND" }
+Bearer: <OPERATIONS_MANAGER token>
+
+① JwtAuthFilter validates token → role = OPERATIONS_MANAGER ✓
+② FlightController.updateStatus(55, FlightStatusRequest)
+③ FlightService.updateFlightStatus(55, IN_TURNAROUND):
+
+    a. FlightRepository.findById(55)
+       → Not found? throw ResourceNotFoundException
+
+    b. Validate transition:
+       Current = ARRIVED, New = IN_TURNAROUND → VALID
+       Current = SCHEDULED, New = COMPLETED → INVALID → BadRequestException
+
+    c. flight.setStatus(IN_TURNAROUND)
+       FlightRepository.save(flight)
+
+    d. TurnaroundService.initializeTurnaroundPlan(flight)
+       → Auto-creates a TurnaroundPlan record for this flight
+
+    e. NotificationService.notify(
+         category: FLIGHT_STATUS,
+         message: "Flight AI-202 entered turnaround",
+         targetRoles: [OPERATIONS_MANAGER, GROUND_STAFF]
+       )
+
+    f. AuditLogService.log("FLIGHT_STATUS_UPDATE", userId, flightId, "ARRIVED → IN_TURNAROUND")
+
+④ Returns FlightResponse with updated data
+```
+
+---
+
+# MODULE 3: TURNAROUND MANAGEMENT (3 minutes)
+
+---
+
+## Business Purpose
+A turnaround is the **most operationally complex** part of FlightOps. When an aircraft lands, 10+ activities must happen in a precise, time-bound sequence before it can depart again. FlightOps models this as a **TurnaroundPlan** containing multiple **TurnaroundMilestones**.
+
+---
+
+## Entity Relationships
+
+```
+Flight (1) ──────── (1) TurnaroundPlan
+                          │
+                     (1) ──── (many) TurnaroundMilestone
+                                    ├── FUELING
+                                    ├── CLEANING
+                                    ├── CATERING
+                                    ├── BAGGAGE_OFFLOAD
+                                    ├── BAGGAGE_LOAD
+                                    ├── MAINTENANCE_CHECK
+                                    ├── PASSENGER_DEBOARDING
+                                    └── PASSENGER_BOARDING
+```
+
+**TurnaroundPlan entity:**
+```
+TurnaroundPlan
+├── id
+├── flight (FK)
+├── plannedStartTime
+├── plannedEndTime
+├── actualStartTime
+├── actualEndTime
+├── status (TurnaroundStatus: PLANNED / IN_PROGRESS / COMPLETED / DELAYED)
+└── assignedSupervisor (FK → User)
+```
+
+**TurnaroundMilestone entity:**
+```
+TurnaroundMilestone
+├── id
+├── turnaroundPlan (FK)
+├── milestoneType (MilestoneType enum)
+├── assignedTeam
+├── plannedStart / plannedEnd
+├── actualStart / actualEnd
+└── status (MilestoneStatus: PENDING / IN_PROGRESS / COMPLETED / SKIPPED)
+```
+
+---
+
+## Real Scenario — Supervisor Completes a Milestone
+
+```
+PATCH /api/turnaround/milestones/88/complete
+Body: { "completedAt": "2024-03-15T14:30:00", "notes": "Fueling done, 18000L" }
+Bearer: <SUPERVISOR token>
+
+① Security check: role = SUPERVISOR, allowed ✓
+
+② TurnaroundController.completeMilestone(88, MilestoneCompleteRequest)
+
+③ TurnaroundService.completeMilestone(88, request):
+
+    a. TurnaroundMilestoneRepository.findById(88)
+
+    b. milestone.status = COMPLETED
+       milestone.actualEnd = request.completedAt
+       Save milestone
+
+    c. Check if ALL milestones in plan are COMPLETED:
+       TurnaroundMilestoneRepository.countByPlanAndStatusNot(planId, COMPLETED)
+       → If 0 remaining:
+           turnaroundPlan.status = COMPLETED
+           turnaroundPlan.actualEndTime = now
+           FlightService.updateStatus(flightId, READY)
+
+    d. NotificationService.notify(
+         "Fueling milestone completed on Flight AI-202",
+         targets: OPERATIONS_MANAGER
+       )
+
+    e. AuditLogService.log("MILESTONE_COMPLETE", supervisorId, milestoneId)
+
+④ Returns TurnaroundMilestoneResponse
+```
+
+---
+
+## Delay Detection Logic
+
+```
+TurnaroundService (scheduled check or on each update):
+
+For each IN_PROGRESS milestone:
+  if (now > milestone.plannedEnd && milestone.status != COMPLETED):
+    turnaroundPlan.status = DELAYED
+    NotificationService.notifyUrgent(
+      "DELAY: Cleaning milestone overdue on Flight AI-202",
+      targets: OPERATIONS_MANAGER, SUPERVISOR
+    )
+    AuditLogService.log("TURNAROUND_DELAY", systemId, planId)
+```
+
+---
+
+# MODULE 4: GROUND SUPPORT EQUIPMENT (GSE) (2 minutes)
+
+---
+
+## Business Purpose
+Ground equipment — belt loaders, tugs, fuel trucks, ground power units — are finite, shared resources across all active flights. FlightOps tracks their availability, allocates them to specific flights, and records maintenance history.
+
+---
+
+## Entity Chain
+
+```
+GroundEquipment
+├── id, equipmentCode
+├── type (EquipmentType: TUG / BELT_LOADER / FUEL_TRUCK / GPU / STAIRS)
+├── status (EquipmentStatus: AVAILABLE / IN_USE / MAINTENANCE / RETIRED)
+└── location
+
+EquipmentAllocation
+├── id
+├── equipment (FK → GroundEquipment)
+├── flight (FK → Flight)
+├── allocatedBy (FK → User)
+├── allocatedAt / releasedAt
+└── status (AllocationStatus: ACTIVE / RELEASED / CANCELLED)
+
+EquipmentMaintenance
+├── id
+├── equipment (FK)
+├── scheduledDate / completedDate
+├── description
+└── status (MaintenanceStatus: SCHEDULED / IN_PROGRESS / COMPLETED)
+```
+
+---
+
+## Real Scenario — Allocate a Belt Loader to a Flight
+
+```
+POST /api/gse/allocate
+Body: { "equipmentId": 12, "flightId": 55 }
+Bearer: <OPERATIONS_MANAGER token>
+
+① GseController → GseService.allocateEquipment(request)
+
+② Validations:
+    EquipmentRepository.findById(12)
+    → equipment.status != AVAILABLE?
+      → throw ConflictException("Equipment currently IN_USE") → 409
+
+    FlightRepository.findById(55)
+    → flight.status not in [ARRIVED, IN_TURNAROUND]?
+      → throw BadRequestException("Flight not ready for equipment allocation")
+
+    Check no active allocation exists for same equipment:
+    EquipmentAllocationRepository
+      .existsByEquipmentIdAndStatus(12, ACTIVE)
+      → Already allocated → throw ConflictException
+
+③ Create EquipmentAllocation record
+   equipment.status = IN_USE
+   Save both
+
+④ AuditLog + Notification to GROUND_STAFF team
+
+⑤ Returns EquipmentAllocationResponse
+```
+
+---
+
+# MODULE 5: BAGGAGE OPERATIONS (2 minutes)
+
+---
+
+## Business Purpose
+Baggage handling has two workflows: normal operations (loading/offloading) and exception handling (mishandled/lost baggage). Both must be tracked for airline accountability and passenger resolution.
+
+---
+
+## Entity Design
+
+```
+BaggageOperation
+├── id
+├── flight (FK)
+├── operationType (LOAD / OFFLOAD)
+├── baggageCount
+├── operatedBy (FK → User)
+├── operationTime
+└── status (OperationStatus)
+
+MishandledBaggage
+├── id
+├── flight (FK)
+├── passengerName, contactInfo
+├── baggageTag
+├── mishandledType (MishandledType: LOST / DAMAGED / DELAYED)
+├── reportedAt
+├── resolvedAt
+└── status (MishandledStatus: REPORTED / INVESTIGATING / RESOLVED / ESCALATED)
+```
+
+---
+
+## Real Scenario — Report Mishandled Baggage
+
+```
+POST /api/baggage/mishandled
+Body: {
+  "flightId": 55,
+  "passengerName": "Priya Sharma",
+  "baggageTag": "AI20245588",
+  "mishandledType": "LOST",
+  "contactInfo": "priya@email.com"
+}
+Bearer: <AIRLINE_STAFF token>
+
+① BaggageController → BaggageService.reportMishandledBaggage(request)
+
+② FlightRepository.findById(55) — must exist
+   Validate baggageTag not already reported:
+   MishandledBaggageRepository.existsByBaggageTag("AI20245588")
+   → Already exists → throw ConflictException("Tag already reported") → 409
+
+③ Create MishandledBaggage entity
+   status = REPORTED
+   reportedAt = now
+   Save to DB
+
+④ NotificationService.notify(
+     category: BAGGAGE_ALERT,
+     "Mishandled baggage reported on AI-202 — Tag AI20245588",
+     targets: OPERATIONS_MANAGER, SUPERVISOR
+   )
+
+⑤ AuditLogService.log("MISHANDLED_BAGGAGE_REPORT", staffId, baggageId)
+
+⑥ Returns MishandledBaggageResponse with case ID for tracking
+```
+
+---
+
+# MODULE 6: PASSENGER OPERATIONS (2 minutes)
+
+---
+
+## Business Purpose
+Manages check-in counter allocation, boarding gate assignment, and special assistance coordination for passengers requiring extra support (wheelchair, medical, unaccompanied minors).
+
+---
+
+## Key Entities & Flows
+
+```
+CheckInCounter
+├── counterNumber, terminal
+├── assignedFlight (FK)
+├── assignedAgent (FK → User)
+└── status (CounterStatus: OPEN / CLOSED / ASSIGNED)
+
+BoardingGate
+├── gateCode (e.g., "B7"), terminal
+├── assignedFlight (FK)
+└── status (GateStatus: AVAILABLE / ASSIGNED / BOARDING / CLOSED)
+
+SpecialAssistance
+├── passengerName
+├── flight (FK)
+├── assistanceType (WHEELCHAIR / MEDICAL / UNACCOMPANIED_MINOR / VISUAL_IMPAIRED)
+├── assignedStaff (FK → User)
+└── status (AssistanceStatus: REQUESTED / ASSIGNED / COMPLETED)
+```
+
+---
+
+## Real Scenario — Assign Special Assistance
+
+```
+POST /api/passengers/assistance
+Body: {
+  "flightId": 55,
+  "passengerName": "Kumar Swamy",
+  "assistanceType": "WHEELCHAIR",
+  "notes": "Requires aisle wheelchair for boarding"
+}
+Bearer: <AIRLINE_STAFF token>
+
+① PassengerController → PassengerService.assignAssistance(request)
+② Flight must be in BOARDING or pre-boarding status
+③ SpecialAssistance entity created, status = REQUESTED
+④ NotificationService alerts GROUND_STAFF assigned to that gate
+⑤ When staff responds:
+   PATCH /api/passengers/assistance/33/assign
+   Body: { "staffId": 7 }
+   → status = ASSIGNED, assignedStaff set
+⑥ On completion:
+   PATCH /api/passengers/assistance/33/complete
+   → status = COMPLETED, AuditLog entry created
+```
+
+---
+
+# MODULE 7: HANDLING REQUESTS (1.5 minutes)
+
+---
+
+## Business Purpose
+Handling requests are inter-departmental work orders. When the operations manager needs a specific task done — extra cleaning crew, emergency maintenance check, fuel priority — they raise a formal HandlingRequest that gets tracked end-to-end.
+
+---
+
+```
+HandlingRequest
+├── id
+├── flight (FK)
+├── requestedBy (FK → User)
+├── assignedTo (FK → User / Team)
+├── requestType, description, priority
+├── requestedAt / completedAt
+└── status (RequestStatus: OPEN / ASSIGNED / IN_PROGRESS / COMPLETED / REJECTED)
+```
+
+**Lifecycle:**
+```
+OPEN → (supervisor assigns) → ASSIGNED → (team starts) → IN_PROGRESS
+     → (task done) → COMPLETED
+     OR
+     → REJECTED (with reason)
+
+On each transition:
+  - NotificationService fires to relevant parties
+  - AuditLogService records the state change
+```
+
+---
+
+# MODULE 8: NOTIFICATIONS (1 minute)
+
+---
+
+## Business Purpose
+Every critical state change in the system generates a notification to the right role. This replaces radio calls and WhatsApp messages with structured, persistent, role-targeted alerts.
+
+---
+
+```
+Notification
+├── id
+├── category (NotificationCategory: FLIGHT_STATUS / BAGGAGE_ALERT /
+│            EQUIPMENT_ALERT / TURNAROUND_UPDATE / SYSTEM_ALERT)
+├── message
+├── targetRole (who should see this)
+├── relatedEntityId / relatedEntityType
+├── createdAt
+└── status (NotificationStatus: UNREAD / READ / DISMISSED)
+```
+
+**NotificationService is called by every other service:**
+```
+FlightService ──────────► NotificationService
+TurnaroundService ──────► NotificationService
+BaggageService ─────────► NotificationService
+GseService ──────────────► NotificationService
+HandlingRequestService ──► NotificationService
+```
+
+---
+
+# MODULE 9: AUDIT LOGGING (1 minute)
+
+---
+
+## Business Purpose
+In airport operations, every action must be traceable. Who approved the equipment allocation? Who changed the flight status? When was the baggage reported? AuditLog answers all of these for compliance and incident investigation.
+
+---
+
+```
+AuditLog
+├── id
+├── action          (e.g., "FLIGHT_STATUS_UPDATE")
+├── performedBy (FK → User)
+├── entityType      (e.g., "Flight")
+├── entityId
+├── oldValue / newValue (JSON snapshots)
+├── timestamp
+└── ipAddress
+```
+
+**AuditLogService.log() is called from every service method that mutates state.** It is a fire-and-save operation — non-blocking, never throws exceptions back to the caller.
+
+---
+
+# MODULE 10: ANALYTICS & DASHBOARD (1 minute)
+
+---
+
+## Business Purpose
+Leadership needs real-time visibility into operations. The analytics module aggregates data from all modules into KPIs.
+
+---
+
+```
+GET /api/analytics/dashboard
+Returns DashboardMetricsResponse:
+{
+  "activeFlights": 12,
+  "flightsInTurnaround": 4,
+  "averageTurnaroundTime": "48 minutes",
+  "delayedMilestones": 2,
+  "openHandlingRequests": 7,
+  "mishandledBaggageCases": 3,
+  "equipmentUtilizationRate": "78%",
+  "specialAssistancePending": 5
+}
+```
+
+**AnalyticsService** runs aggregation queries across FlightRepository, TurnaroundPlanRepository, HandlingRequestRepository, MishandledBaggageRepository — joins data, computes metrics, returns a single response object.
+
+**GET /api/analytics/reports** — accepts `ReportGenerateRequest` with date range, flight filter, department filter — returns `GroundOpsReportResponse` for download/export.
+
+---
+
+# PART 4: USER MANAGEMENT (1 minute)
+
+---
+
+```
+User
+├── id, name, email
+├── password (BCrypt hashed — NEVER stored plain)
+├── role (Role enum)
+├── status (UserStatus: ACTIVE / INACTIVE / SUSPENDED)
+└── department
+
+POST /api/users           → ADMIN only — create user
+PUT  /api/users/{id}      → ADMIN — update profile
+PATCH /api/users/{id}/status → ADMIN — activate/suspend
+GET  /api/users           → ADMIN / OPERATIONS_MANAGER
+```
+
+**Security Rules:**
+- Users cannot change their own role
+- Only ADMIN can create accounts
+- Password stored only as BCrypt hash
+- INACTIVE/SUSPENDED users get 403 even with valid JWT
+
+---
+
+# PART 5: COMPLETE END-TO-END SCENARIO (2 minutes)
+
+---
+
+## Real-World Flight Arrival → Turnaround → Departure
+
+```
+T+00:00  Flight AI-202 ARRIVES at Gate B7
+─────────────────────────────────────────────────────
+  PATCH /flights/55/status { "status": "ARRIVED" }
+  → FlightService saves status
+  → NotificationService: "AI-202 has arrived at B7" → OPERATIONS_MANAGER
+
+T+02:00  Operations Manager starts turnaround
+─────────────────────────────────────────────────────
+  PATCH /flights/55/status { "status": "IN_TURNAROUND" }
+  → TurnaroundService.initializeTurnaroundPlan():
+      Creates TurnaroundPlan with 8 milestones
+      All milestones status = PENDING
+  → Notifications sent to all GROUND_STAFF, SUPERVISOR
+
+T+05:00  GSE team allocates belt loader + fuel truck
+─────────────────────────────────────────────────────
+  POST /gse/allocate { equipmentId: 12, flightId: 55 }
+  POST /gse/allocate { equipmentId: 7,  flightId: 55 }
+  → Both equipment records set to IN_USE
+  → AllocationRecords created
+
+T+08:00  Baggage offloading starts
+─────────────────────────────────────────────────────
+  POST /baggage/operations {
+    flightId: 55, type: OFFLOAD, baggageCount: 142
+  }
+  → BaggageOperation record created
+  → Milestone BAGGAGE_OFFLOAD → IN_PROGRESS
+
+T+20:00  Mishandled baggage reported
+─────────────────────────────────────────────────────
+  POST /baggage/mishandled { tag: "AI20245588", type: LOST }
+  → MishandledBaggage record created
+  → URGENT notification → OPERATIONS_MANAGER
+
+T+25:00  Special assistance passenger needs wheelchair
+─────────────────────────────────────────────────────
+  POST /passengers/assistance { type: WHEELCHAIR }
+  → Notification → gate GROUND_STAFF
+  → Staff assigned, status = ASSIGNED
+
+T+35:00  Milestones completing one by one
+─────────────────────────────────────────────────────
+  PATCH /turnaround/milestones/88/complete  (FUELING)
+  PATCH /turnaround/milestones/89/complete  (CLEANING)
+  PATCH /turnaround/milestones/90/complete  (BAGGAGE_LOAD)
+  ...
+  → Each completion checks if ALL milestones done
+  → Last one triggers: TurnaroundPlan → COMPLETED
+     FlightStatus → READY
+
+T+40:00  All equipment released
+─────────────────────────────────────────────────────
+  PATCH /gse/allocations/31/release
+  PATCH /gse/allocations/32/release
+  → EquipmentStatus → AVAILABLE
+
+T+45:00  Flight departs
+─────────────────────────────────────────────────────
+  PATCH /flights/55/status { "status": "DEPARTED" }
+  → Full audit trail written
+  → GroundOpsReport auto-generated
+  → Analytics dashboard updated
+  → All 40+ audit log entries preserved forever
+```
+
+---
+
+# PART 6: EXCEPTION HANDLING STRATEGY (1 minute)
+
+---
+
+## GlobalExceptionHandler — The Safety Net
+
+```java
+@ControllerAdvice
+public class GlobalExceptionHandler {
+
+  ResourceNotFoundException  → 404 Not Found
+  UserNotFoundException      → 404 Not Found
+  BadRequestException        → 400 Bad Request
+  ConflictException          → 409 Conflict
+  ForbiddenException         → 403 Forbidden
+  MethodArgumentNotValid     → 400 (bean validation failures)
+  AccessDeniedException      → 403 (Spring Security)
+  AuthenticationException    → 401 Unauthorized
+  Exception (catch-all)      → 500 Internal Server Error
+}
+```
+
+**Every error response follows the same structure:**
+```json
+{
+  "timestamp": "2024-03-15T14:30:00",
+  "status": 409,
+  "error": "Conflict",
+  "message": "Equipment ID 12 is currently IN_USE",
+  "path": "/api/gse/allocate"
+}
+```
+
+No stack traces. No internal details. Clean, consistent, parseable by any frontend.
+
+---
+
+# PART 7: DESIGN DECISIONS & TRADE-OFFS (1 minute)
+
+---
+
+| Decision | Rationale |
+|---|---|
+| Stateless JWT auth | Scales horizontally — no sticky sessions |
+| DTO separation (Request/Response) | Entity changes don't break API contracts |
+| Enum-based status fields | Invalid state transitions caught at compile time |
+| GlobalExceptionHandler | Single source of truth for error formatting |
+| AuditLog as separate entity | Append-only, never deleted — compliance requirement |
+| NotificationService as cross-cutting | Decouples business logic from alerting |
+| Role-based endpoint restrictions | Least-privilege principle enforced at API layer |
+| Layered architecture | Clear separation enables independent testing of each layer |
+
+---
+
+# CLOSING SUMMARY
+
+```
+FlightOps is not just a CRUD application.
+It is a state-machine-driven, role-enforced,
+fully-audited operations platform where:
+
+  Every entity has a defined lifecycle
+  Every state transition is validated
+  Every action is logged
+  Every critical event triggers a notification
+  Every error returns a consistent response
+  Every endpoint enforces role-based access
+
+The architecture scales cleanly:
+  Add a new module → new controller + service + repository + DTOs
+  Add a new role   → update SecurityConfig + add @PreAuthorize
+  Add a new status → update enum + service transition logic
+
+This is a production-ready foundation for
+enterprise airport operations management.
+```
+
+---
+
+*Total estimated walkthrough time: 22–25 minutes at a measured technical presentation pace.*
